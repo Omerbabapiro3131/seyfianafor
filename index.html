@@ -394,12 +394,23 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>tus[e.code]=false);
 addEventListener('blur',()=>{for(const k in tus)tus[k]=false;sol=sag=false});
-addEventListener('mousedown',e=>{if(!durum.oyun||dur)return;if(e.button===0){sol=true;ates()}if(e.button===2)sag=true});
-addEventListener('mouseup',e=>{if(e.button===0)sol=false;if(e.button===2)sag=false});
+addEventListener('mousedown',e=>{if(!durum.oyun||dur||tahtaModu)return;if(e.button===0){sol=true;ates()}if(e.button===2)sag=true});
+addEventListener('mouseup',e=>{if(tahtaModu)return;if(e.button===0)sol=false;if(e.button===2)sag=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(document.pointerLockElement){const k=sag?.0012:.0024;yaw-=e.movementX*k;pitch=clamp(pitch-e.movementY*k,-.9,.6)}});
+let tahtaModu=false;
+window.OYUN={
+  tahta(){tahtaModu=true;sesBaslat();durum.oyun=true;dur=false;$('menu').style.display='none'},
+  tahtaKapat(){tahtaModu=false},
+  ates(a){sol=a;if(a&&!dur)ates()},
+  nisan(a){sag=a},
+  bak(dx,dy){if(dur)return;yaw-=dx*.005;pitch=clamp(pitch-dy*.004,-.9,.6)},
+  duraklat(a){dur=a},
+  menu(){dur=true;sol=sag=false;$('menu').style.display='flex';$('basla').textContent='Fare ile devam'}
+};
 function kilitle(){const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}
 document.addEventListener('pointerlockchange',()=>{
+  if(tahtaModu)return;
   dur=!document.pointerLockElement;sol=sag=false;
   if(dur&&durum.oyun){$('menu').style.display='flex';$('basla').textContent='Devam et'}
   else $('menu').style.display='none';
@@ -688,5 +699,6 @@ try{
   dongu();
 }catch(e){console.error(e);$('basla').textContent='Hata: '+e.message}
 </script>
+<script src="tahta.js"></script>
 </body>
 </html>
