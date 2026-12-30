@@ -1,0 +1,3 @@
+index.html dosyasina cift tikla (Chrome veya Edge).
+Internet acik olmali (three.js internetten yukleniyor).
+Klasoru zipten cikar, models klasoru index.html ile yan yana kalsin.
