@@ -54,10 +54,13 @@ setTimeout(()=>{const b=document.getElementById('basla');if(b.textContent==='Yü
 <script src="models/seyfi.js"></script>
 <script src="models/walk.js"></script>
 <script src="models/anafor.js"></script>
+<script src="models/koruma.js"></script>
+<script src="models/ev.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as skelKlon} from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -106,19 +109,33 @@ const meydan=V(0,0,-80);
 const daire=new THREE.Mesh(new THREE.CircleGeometry(24,48),mat(0xc9a97a));
 daire.rotation.x=-Math.PI/2;daire.position.set(0,.06,meydan.z);daire.receiveShadow=true;scene.add(daire);
 
-function ev(x,z,w,d,c){
-  const h=rnd(3,4.6);
-  kutu(w,h,d,c,x,h/2,z);
-  const cati=new THREE.Mesh(new THREE.ConeGeometry(.75,1,4),mat(0xa4452f));
-  cati.rotation.y=Math.PI/4;const g=new THREE.Group();g.add(cati);g.scale.set(w*1.05,2.2,d*1.05);g.position.set(x,h+1.1,z);cati.castShadow=true;scene.add(g);
-  const yon=x>0?-1:1;
-  kutu(.12,2,1.2,0x4a2d1c,x+yon*w/2,1,z);
-  for(const s of[-1,1]) kutu(.12,1,1,mat(0xffd27a,{emissive:0xffa733,emissiveIntensity:.8}),x+yon*w/2,2,z+s*d*.3);
-  engel(x,z,w,d,h);
+// çiftlik evleri: model sonradan yüklenir, çarpışma kutuları hemen kurulur
+const EVO=.0095,EVM=[644,-323];
+const evYerleri=[];
+for(const z of[-34,30,58,86]) for(const x of[-19,19]) evYerleri.push([x,z,x>0?0:Math.PI]);
+for(const x of[50,82]) for(const sx of[-1,1]) for(const z of[-19,19]) evYerleri.push([x*sx,z,z>0?-Math.PI/2:Math.PI/2]);
+for(const [x,z,a] of evYerleri){
+  const c=Math.cos(a),n=Math.sin(a);
+  for(const [x1,x2,z1,z2] of[[-290,310,-1075,11],[-290,820,11,430],[1136,1575,-536,197]]){
+    const k=[];
+    for(const px of[x1,x2]) for(const pz of[z1,z2]){const u=(px-EVM[0])*EVO,v=(pz-EVM[1])*EVO;k.push(V(x+u*c+v*n,0,z-u*n+v*c))}
+    const kut=new THREE.Box3().setFromPoints(k);kut.max.y=8;duvarlar.push(kut);
+  }
 }
-const renkler=[0xf0e2c6,0xd9a066,0xb9d0d6,0xe8c3b0,0xcdd7a5];
-for(let z=-40;z<=110;z+=16) for(const x of[-17,17]) if(Math.abs(z)>10) ev(x+rnd(-2,2),z,rnd(6,8),rnd(7,9),renkler[Math.random()*5|0]);
-for(let x=34;x<=106;x+=18) for(const s of[-1,1]) for(const z of[-15,15]) ev(x*s,z+rnd(-2,2),rnd(7,9),rnd(6,8),renkler[Math.random()*5|0]);
+function evleriKur(gltf){
+  const kok=gltf.scene;kok.updateMatrixWorld(true);
+  const tasi=new THREE.Matrix4().makeTranslation(-EVM[0],40,-EVM[1]),olc=new THREE.Matrix4().makeScale(EVO,EVO,EVO);
+  const yer=new THREE.Object3D(),m4=new THREE.Matrix4();
+  kok.traverse(o=>{
+    if(!o.isMesh)return;
+    const im=new THREE.InstancedMesh(o.geometry,o.material,evYerleri.length);
+    evYerleri.forEach(([x,z,a],i)=>{
+      yer.position.set(x,0,z);yer.rotation.y=a;yer.updateMatrix();
+      m4.copy(yer.matrix).multiply(olc).multiply(tasi).multiply(o.matrixWorld);im.setMatrixAt(i,m4);
+    });
+    im.receiveShadow=true;im.castShadow=!o.material.alphaTest;im.frustumCulled=false;scene.add(im);
+  });
+}
 
 // ağaçlar ve kayalar
 const N=260,govde=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.4,2,6),mat(0x5b3a22),N),yaprak=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.7,0),mat(0x4f6b2c),N);
@@ -564,7 +581,7 @@ function korumaGuncelle(dt,t){
   for(const k of korumalar){
     const p=k.g.position;
     if(k.olu){k.olu+=dt;k.govdeG.rotation.x=-Math.min(k.olu*4,1.5);k.govdeG.position.y=Math.min(k.olu,.15);continue}
-    if(durum.asama==='yol'){yurut(k,t,0);k.g.rotation.y=0;continue}
+    if(durum.asama==='yol'){k.g.rotation.y=0;korumaPoz(k,dt,0);continue}
     const dx=oyuncu.pos.x-p.x,dz=oyuncu.pos.z-p.z,d=Math.hypot(dx,dz);
     const goruyor=d<45&&gorur(p.clone().setY(1.5),goz);
     k.g.rotation.y=Math.atan2(dx,dz);
@@ -575,8 +592,7 @@ function korumaGuncelle(dt,t){
       else{const y=Math.sin(t*.8+k.faz)*k.yan;mx=dz/d*y;mz=-dx/d*y;hiz=1.8*Math.abs(y)}
       p.x+=mx*hiz*dt;p.z+=mz*hiz*dt;carp(p,.4);
     }
-    yurut(k,t+k.faz,hiz);
-    k.kol[1].rotation.x=-1.55;
+    korumaPoz(k,dt,hiz);
     k.ates-=dt;
     if(k.ates<=0&&goruyor&&d<30){
       k.ates=rnd(1.4,2.8);
@@ -683,9 +699,41 @@ function dongu(){
   renderer.render(scene,camera);
 }
 
+/* ---------- 3D korumalar ---------- */
+const KEMIK={Spine:'Spine01',Spine1:'Spine02',LeftArm:'L_Upperarm',LeftForeArm:'L_Forearm',LeftHand:'L_Hand',RightArm:'R_Upperarm',RightForeArm:'R_Forearm',RightHand:'R_Hand',
+  LeftUpLeg:'L_Thigh',LeftLeg:'L_Calf',LeftFoot:'L_Foot',RightUpLeg:'R_Thigh',RightLeg:'R_Calf',RightFoot:'R_Foot'};
+function korumaKur(gltf){
+  for(const p of korumalar){
+    const model=skelKlon(gltf.scene);
+    p.govdeG.children.forEach(o=>o.visible=false);
+    model.scale.setScalar(1.82);p.govdeG.add(model);
+    const k={};model.traverse(o=>{if(o.isBone)k[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+    for(const ad in KEMIK)k[ad]=k[KEMIK[ad]];
+    const durus=Object.keys(KEMIK).map(ad=>k[ad]).filter(Boolean).map(b=>[b,b.quaternion.clone()]);
+    const tabanca=new THREE.Group();kutu(.07,.09,.34,0x111111,0,0,.1,tabanca);kutu(.06,.15,.08,0x111111,0,-.09,0,tabanca);p.govdeG.add(tabanca);
+    p.c={kok:p.g,k};p.durus=durus;p.tabanca=tabanca;p.adim=p.faz;
+  }
+}
+const _el=V();
+function korumaPoz(p,dt,hiz){
+  const c=p.c;if(!c)return;
+  for(const [b,q] of p.durus)b.quaternion.copy(q);
+  p.adim+=dt*hiz*2.6;
+  const g=Math.min(hiz/3,1),s=Math.sin(p.adim)*g*.55,u=Math.cos(p.adim)*g;
+  p.g.updateMatrixWorld(true);
+  bacakPoz(c,'Left',[.05,-1,s],[.02,-1,s-Math.max(0,u)*.8]);
+  bacakPoz(c,'Right',[-.05,-1,-s],[-.02,-1,-s-Math.max(0,-u)*.8]);
+  kolPoz(c,'Left',[.25,-1,-s*.6],[.12,-1,.25-s*.4]);
+  if(durum.asama==='yol')kolPoz(c,'Right',[-.25,-1,0],[-.1,-1,.2]);
+  else kolPoz(c,'Right',[-.12,-.15,1],[0,0,1]);
+  c.k.RightHand.updateWorldMatrix(true,false);c.k.RightHand.getWorldPosition(_el);
+  p.tabanca.position.copy(p.govdeG.worldToLocal(_el));
+}
+
 /* ---------- başlat ---------- */
 try{
-  const [sg,wg,ag]=await Promise.all(['seyfi','walk','anafor'].map(yukle));
+  const [sg,wg,ag,kg,eg]=await Promise.all(['seyfi','walk','anafor','koruma','ev'].map(yukle));
+  evleriKur(eg);korumaKur(kg);
   seyfi=karakter(sg,1.85,{yuru:wg.animations[0],kos:sg.animations[0]});
   const run=ag.animations[0];
   const c=karakter(ag,1.82,{yuru:run,kos:run});
