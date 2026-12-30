@@ -231,7 +231,7 @@ const yukle=k=>new Promise((res,rej)=>new GLTFLoader().parse(coz(window.MODELS[k
 function karakter(gltf,boy,klipler){
   const kok=new THREE.Group(),ic=new THREE.Group(),model=gltf.scene;
   kok.add(ic);ic.add(model);scene.add(kok);
-  const k={};model.traverse(o=>{if(o.isBone)k[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.85}});
+  const k={};model.traverse(o=>{if(o.isBone)k[o.name]=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.85;o.material.side=THREE.DoubleSide;o.material.shadowSide=THREE.FrontSide}});
   const mixer=new THREE.AnimationMixer(model),a={};
   for(const [ad,c] of Object.entries(klipler)){a[ad]=mixer.clipAction(c);a[ad].play();a[ad].setEffectiveWeight(0)}
   // iskelet santimetre ölçeğinde: ayak tabanı y=0, baş ucu yaklaşık 188
@@ -295,7 +295,7 @@ function sesBaslat(){
 }
 const ezgi=[0,1,4,5,7,5,4,1,4,5,7,8,7,5,4,1,0,0,4,1];
 function muzik(){
-  if(!ac)return;
+  return; // davul-zurna yerine muzik/uzi.mp3 çalıyor (muzik.js)
   const uzak=Math.hypot(oyuncu.pos.x,oyuncu.pos.z-meydan.z),g=clamp(1-uzak/150,0,1)*(durum.asama==='yol'||durum.asama==='zafer'?1:.55);
   while(muzikZ<ac.currentTime+.2){
     const z=Math.max(0,muzikZ-ac.currentTime),i=adim%8;
@@ -748,5 +748,6 @@ try{
 }catch(e){console.error(e);$('basla').textContent='Hata: '+e.message}
 </script>
 <script src="tahta.js"></script>
+<script src="muzik.js"></script>
 </body>
 </html>
