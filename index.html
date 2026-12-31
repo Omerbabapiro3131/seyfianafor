@@ -626,7 +626,8 @@ function kaliteAyarla(dt){
 /* ---------- "herkes toplu" sesi ---------- */
 const topluSes=new Audio('muzik/toplu.mp3');topluSes.preload='auto';let topluCaldi=false,sesAcildi=false;
 addEventListener('click',()=>{if(sesAcildi)return;sesAcildi=true;topluSes.muted=true;topluSes.play().then(()=>{if(!topluCaldi){topluSes.pause();topluSes.currentTime=0}topluSes.muted=false}).catch(()=>{sesAcildi=false;topluSes.muted=false})},true);
-function topluCal(){if(topluCaldi||sessiz)return;topluCaldi=true;topluSes.muted=false;topluSes.currentTime=0;topluSes.play().catch(()=>{topluCaldi=false})}
+function topluCal(){if(topluCaldi||sessiz)return;topluCaldi=true;topluSes.muted=false;topluSes.currentTime=0;topluSes.volume=1;window.muzikKis?.(.12);
+  topluSes.onended=()=>window.muzikKis?.(1);topluSes.play().catch(()=>{topluCaldi=false;window.muzikKis?.(1)})}
 /* ---------- açılış filmi: videodaki sıra ---------- */
 let film=null;
 const gecBtn=document.createElement('button');gecBtn.textContent='Geç ⏭';gecBtn.id='gec';

@@ -4,9 +4,11 @@ const KEY='seyfiMuzik';
 let ayar={acik:true,ses:.5};
 try{Object.assign(ayar,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const a=new Audio('muzik/uzi.mp3');a.loop=true;a.preload='auto';
-let basladi=false;
+let basladi=false,kisik=1;
+// "herkes toplu" sesi çalarken müzik kısılır
+window.muzikKis=v=>{kisik=v;a.volume=ayar.ses*kisik};
 const uygula=()=>{
-  a.volume=ayar.ses;
+  a.volume=ayar.ses*kisik;
   if(basladi&&ayar.acik)a.play().catch(()=>{});else a.pause();
   try{localStorage.setItem(KEY,JSON.stringify(ayar))}catch(e){}
 };
